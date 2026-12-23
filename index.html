@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meu planner</title>
+  <meta name="description" content="Planner do semestre: metas, estudos, leitura, treino e rotina do dia.">
+  <meta name="theme-color" content="#0d3b4d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d3b4d'/%3E%3Cg fill='%23f2a600'%3E%3Crect x='5' y='13' width='6' height='6' rx='2'/%3E%3Crect x='13' y='13' width='6' height='6' rx='2'/%3E%3C/g%3E%3Crect x='21' y='13' width='6' height='6' rx='2' fill='%23fff' opacity='.4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="#hoje">Meu planner</a>
+    <nav class="abas" aria-label="Seções">
+      <a href="#hoje">Hoje</a>
+      <a href="#metas">Metas</a>
+      <a href="#estudos">Estudos</a>
+      <a href="#leitura">Leitura</a>
+      <a href="#treino">Treino</a>
+      <a href="#rotina">Rotina</a>
+    </nav>
+    <button class="btn discreto" id="abrir-ajustes" type="button">Ajustes</button>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <div id="dica" role="tooltip" hidden></div>
+  <div id="aviso" role="status" aria-live="polite" hidden></div>
+  <dialog id="janela" aria-labelledby="janela-titulo"></dialog>
+
+  <noscript>Este planner precisa de JavaScript ligado para funcionar.</noscript>
+  <script src="dados.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
