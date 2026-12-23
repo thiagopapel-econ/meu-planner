@@ -58,9 +58,28 @@ let rotinaVista = 'util';
 function carregar() {
   try {
     const bruto = localStorage.getItem(CHAVE);
-    if (bruto) return { ...copia(DADOS_INICIAIS), ...JSON.parse(bruto) };
+    if (bruto) return completar(JSON.parse(bruto));
   } catch (e) { console.error('Não deu para ler os dados salvos', e); }
   return copia(DADOS_INICIAIS);
+}
+
+// Traz dados salvos por uma versão anterior do site para o formato atual,
+// sem mexer no que a pessoa já mudou.
+function completar(salvo) {
+  const d = { ...copia(DADOS_INICIAIS), ...salvo };
+  if ((salvo.versao || 1) < 2) {
+    for (const k of ['util', 'fds']) {
+      const r = d.rotina[k];
+      const noite = r.find(b => b.id === 'u9' && b.t === 'Noite livre');
+      if (noite) noite.t = 'Jantar e tempo livre';
+      if (!r.some(b => b.h === '20:00' || /jog/i.test(b.t))) {
+        r.push({ id: `${k}-jogo`, h: '20:00', t: 'Jogar', tipo: 'base' });
+        r.sort((x, y) => x.h.localeCompare(y.h));
+      }
+    }
+    d.versao = 2;
+  }
+  return d;
 }
 
 function salvar() {
@@ -395,7 +414,18 @@ function linhaDoDia() {
   const blocos = S.rotina[diaSemana(d) < 5 ? 'util' : 'fds'];
   const feitos = new Set((S.dias[diaVisto] || {}).ids || []);
   const agora = new Date().getHours() * 60 + new Date().getMinutes();
-  const contam = blocos.filter(b => b.tipo !== 'base');
+  const contam = [...blocos.filter(b => b.tipo !== 'base'), ...S.habitos];
+
+  const caixinha = b => el('input', {
+    type: 'checkbox', checked: feitos.has(b.id), 'data-bloco': b.id, onchange: e => {
+      const ids = new Set(feitos);
+      if (e.target.checked) ids.add(b.id); else ids.delete(b.id);
+      S.dias[diaVisto] = { ids: contam.filter(x => ids.has(x.id)).map(x => x.id), total: contam.length };
+      salvar();
+      const volta = app.querySelector(`[data-bloco="${CSS.escape(b.id)}"]`);
+      if (volta) volta.focus({ preventScroll: true });
+    },
+  });
 
   const itens = blocos.map((b, i) => {
     const ini = emMinutos(b.h), fim = blocos[i + 1] ? emMinutos(blocos[i + 1].h) : ini + 60;
@@ -404,17 +434,7 @@ function linhaDoDia() {
     const mod = b.tipo === 'treino' ? modalidadeDoDia(d) : null;
     const nome = mod ? `${b.t}: ${MODALIDADES[mod].toLowerCase()}` : b.t;
     const corpo = [
-      !base && el('input', {
-        type: 'checkbox', checked: feito, onchange: e => {
-          const ids = new Set(feitos);
-          if (e.target.checked) ids.add(b.id); else ids.delete(b.id);
-          const validos = contam.filter(x => ids.has(x.id)).map(x => x.id);
-          S.dias[diaVisto] = { ids: validos, total: contam.length };
-          salvar();
-          const volta = app.querySelector(`[data-bloco="${CSS.escape(b.id)}"]`);
-          if (volta) volta.focus({ preventScroll: true });
-        }, 'data-bloco': b.id,
-      }),
+      !base && caixinha(b),
       el('span', { class: 'texto' }, el('span', { class: 'nome' }, nome),
         blocos[i + 1] && el('small', {}, base || b.t.startsWith(TIPOS[b.tipo].nome) ? horasMin(fim - ini) : `${TIPOS[b.tipo].nome} · ${horasMin(fim - ini)}`)),
       atual && el('span', { class: 'marca-agora' }, 'Agora'),
@@ -430,7 +450,10 @@ function linhaDoDia() {
     !ehHoje && botao('Voltar para hoje', () => { diaVisto = iso(hoje()); desenhar(); }),
     ehHoje && el('a', { class: 'btn', href: '#rotina', style: { 'text-decoration': 'none' } }, 'Editar rotina'),
   ], el('p', { class: 'menor', style: { 'margin-bottom': '12px' } }, `${contam.filter(b => feitos.has(b.id)).length} de ${contam.length} etapas feitas`),
-  el('ol', { class: 'dia' }, itens));
+  el('ol', { class: 'dia' }, itens),
+  S.habitos.length > 0 && el('div', { class: 'habitos' }, el('h3', {}, 'Todo dia'),
+    S.habitos.map(b => el('label', { class: `bloco${feitos.has(b.id) ? ' feito' : ''}`, style: { '--c': TIPOS.pessoal.cor } },
+      caixinha(b), el('span', { class: 'texto' }, el('span', { class: 'nome' }, b.t))))));
 }
 
 function numerosDaSemana() {
@@ -710,7 +733,20 @@ function paginaRotina() {
           s.value = b.tipo;
           return s;
         })(),
-        botao('Excluir', () => comDesfazer('Etapa excluída.', () => { S.rotina[rotinaVista] = lista.filter(x => x.id !== b.id); }), 'discreto', { 'aria-label': `Excluir ${b.t}` }))))));
+        botao('Excluir', () => comDesfazer('Etapa excluída.', () => { S.rotina[rotinaVista] = lista.filter(x => x.id !== b.id); }), 'discreto', { 'aria-label': `Excluir ${b.t}` }))))),
+    cartao('Todo dia', botao('Novo hábito', () => editarHabito(null)),
+      el('p', { class: 'vazio', style: { 'margin-bottom': '8px' } }, 'Caixinhas sem horário, que aparecem todos os dias na página Hoje.'),
+      el('ul', { class: 'lista' }, S.habitos.map(h => el('li', {}, el('div', {}, h.t),
+        botao('Editar', () => editarHabito(h), 'discreto', { 'aria-label': `Editar ${h.t}` }))))));
+}
+
+function editarHabito(h) {
+  formulario({
+    titulo: h ? 'Editar hábito' : 'Novo hábito',
+    campos: [{ nome: 't', rotulo: 'O que você quer marcar todo dia', required: true, maxlength: '80', valor: h && h.t }],
+    aoSalvar: v => { if (h) h.t = v.t; else S.habitos.push({ id: novoId(), t: v.t }); salvar(); },
+    aoExcluir: h && (() => comDesfazer('Hábito excluído.', () => { S.habitos = S.habitos.filter(x => x.id !== h.id); })),
+  });
 }
 
 /* ---------- Ajustes ---------- */
@@ -752,7 +788,7 @@ async function importar(e) {
     const listas = ['metas', 'materias', 'sessoes', 'livros', 'leituras', 'treinos', 'semanaTreino'];
     if (!d || !d.config || !d.rotina || !d.dias || listas.some(k => !Array.isArray(d[k]))) throw new Error('formato');
     janela.close();
-    comDesfazer('Cópia aberta. Os dados daqui foram trocados pelos do arquivo.', () => { S = { ...copia(DADOS_INICIAIS), ...d }; });
+    comDesfazer('Cópia aberta. Os dados daqui foram trocados pelos do arquivo.', () => { S = completar(d); });
   } catch (erro) {
     janela.close();
     avisar('Esse arquivo não é uma cópia do planner.');

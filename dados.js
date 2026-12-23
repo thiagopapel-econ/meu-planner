@@ -33,7 +33,7 @@ const PLANO_TREINO = [
 ];
 
 const DADOS_INICIAIS = {
-  versao: 1,
+  versao: 2,
   config: {
     inicio: '2026-12-23',
     volta: '2027-03-01',
@@ -49,7 +49,8 @@ const DADOS_INICIAIS = {
       { id: 'u6',  h: '14:00', t: 'Tempo livre',              tipo: 'base' },
       { id: 'u7',  h: '15:00', t: 'Treino',                   tipo: 'treino' },
       { id: 'u8',  h: '17:30', t: 'Banho e lanche',           tipo: 'base' },
-      { id: 'u9',  h: '18:30', t: 'Noite livre',              tipo: 'base' },
+      { id: 'u9',  h: '18:30', t: 'Jantar e tempo livre',     tipo: 'base' },
+      { id: 'util-jogo', h: '20:00', t: 'Jogar',              tipo: 'base' },
       { id: 'u10', h: '22:30', t: 'Planejar o dia seguinte',  tipo: 'pessoal' },
       { id: 'u11', h: '23:30', t: 'Dormir',                   tipo: 'base' },
     ],
@@ -60,9 +61,14 @@ const DADOS_INICIAIS = {
       { id: 'f4', h: '11:00', t: 'Tempo livre',               tipo: 'base' },
       { id: 'f5', h: '12:30', t: 'Almoço',                    tipo: 'base' },
       { id: 'f6', h: '14:00', t: 'Descanso do treino',        tipo: 'base' },
+      { id: 'fds-jogo', h: '20:00', t: 'Jogar',               tipo: 'base' },
       { id: 'f7', h: '23:30', t: 'Dormir',                    tipo: 'base' },
     ],
   },
+  // Caixinhas sem horário, que aparecem todos os dias.
+  habitos: [
+    { id: 'h1', t: 'Me alimentar bem' },
+  ],
   dias: {},
   metas: [
     { id: 'm1', nome: 'Nadar 400 m sem parar', tipo: 'treino', prazo: 'ferias', fonte: 'nado', atual: 50, alvo: 400, unidade: 'm' },
